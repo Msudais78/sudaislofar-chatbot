@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Send, Plus, MessageSquare } from 'lucide-react';
+import DOMPurify from 'dompurify';
+import { NinjaLogo } from '@/components/logo';
+import { ChatMessage } from '@/components/ChatMessage';
 
 interface Message {
   id: string;
@@ -26,6 +29,25 @@ export default function Chatbot() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, isTyping]);
+
+  // Load messages from localStorage on initial render
+  useEffect(() => {
+    try {
+      const storedMessages = window.localStorage.getItem('chatHistory');
+      if (storedMessages) {
+        setMessages(JSON.parse(storedMessages));
+      }
+    } catch (error) {
+      console.error("Failed to parse messages from localStorage", error);
+    }
+  }, []);
+
+  // Save messages to localStorage
+  useEffect(() => {
+    if(messages.length > 0) {
+      window.localStorage.setItem('chatHistory', JSON.stringify(messages));
+    }
+  }, [messages]);
 
   // Handle message sending with AI
   const sendMessage = async () => {
@@ -85,32 +107,6 @@ export default function Chatbot() {
     }
   };
 
-  // Create Ninja SVG Logo component
-  const NinjaLogo = ({ size = 48, className = "text-blue-400" }: { size?: number; className?: string }) => (
-    <svg 
-      width={size} 
-      height={size} 
-      viewBox="0 0 48 48" 
-      className={className}
-      fill="none" 
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <circle cx="24" cy="24" r="20" fill="currentColor" opacity="0.1"/>
-      <path 
-        d="M24 8c-8.84 0-16 7.16-16 16s7.16 16 16 16 16-7.16 16-16S32.84 8 24 8zm-6 20c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm12 0c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" 
-        fill="currentColor"
-      />
-      <path 
-        d="M20 18c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2zm12 0c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2z" 
-        fill="currentColor"
-      />
-      <path 
-        d="M24 32c-2.21 0-4-1.79-4-4h8c0 2.21-1.79 4-4 4z" 
-        fill="currentColor" 
-        opacity="0.6"
-      />
-    </svg>
-  );
 
   return (
     <div className="min-h-screen flex" style={{ backgroundColor: '#1a1a1a' }}>
@@ -122,6 +118,7 @@ export default function Chatbot() {
             onClick={() => {
               setMessages([]);
               setCurrentMessage('');
+              window.localStorage.removeItem('chatHistory');
             }}
             className="w-full flex items-center justify-center space-x-2 bg-transparent border border-gray-600 text-gray-300 hover:bg-gray-700 hover:border-gray-500 transition-colors duration-200 rounded-lg py-3"
           >
@@ -172,38 +169,7 @@ export default function Chatbot() {
           <div className="flex-1 overflow-y-auto custom-scrollbar">
             <div className="max-w-4xl mx-auto px-6 py-6 space-y-6">
               {messages.map((message) => (
-                <div 
-                  key={message.id} 
-                  className={`flex items-start space-x-4 animate-fade-in ${
-                    message.isUser ? 'flex-row-reverse space-x-reverse' : ''
-                  }`}
-                >
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    message.isUser 
-                      ? 'bg-blue-600' 
-                      : 'bg-gray-700 border border-gray-600'
-                  }`}>
-                    {message.isUser ? (
-                      <span className="text-white text-sm font-medium">You</span>
-                    ) : (
-                      <NinjaLogo size={24} className="text-blue-400" />
-                    )}
-                  </div>
-                  <div className={`max-w-3xl ${
-                    message.isUser ? 'text-right' : ''
-                  }`}>
-                    <div className={`inline-block px-6 py-4 rounded-2xl ${
-                      message.isUser 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-800 text-gray-100 border border-gray-700'
-                    }`}>
-                      <div 
-                        dangerouslySetInnerHTML={{ __html: message.content }}
-                        className="chat-content"
-                      />
-                    </div>
-                  </div>
-                </div>
+                <ChatMessage key={message.id} message={message} />
               ))}
 
               {/* Typing Indicator */}
